@@ -1,0 +1,53 @@
+# Всё, что ставится в Claude Code. Одна строка = один пункт.
+# Чтобы убрать пункт: удалите строку (или поставьте # в начале) и запустите uninstall для его имени.
+# Чтобы добавить: допишите строку по образцу ниже и запустите install для его имени.
+#
+# Колонки (через пробелы):  ТИП  ИМЯ  ИСТОЧНИК  [команда после установки]
+#   marketplace  имя-маркетплейса     владелец/репозиторий на GitHub
+#   plugin       плагин@маркетплейс   -
+#   skills       любое-имя            владелец/репозиторий   (копирует все папки из его skills/)
+#   skill        имя-навыка           владелец/репозиторий:путь/к/папке   (одна папка)
+#   local-skill  имя-навыка           skills/папка в этом репозитории
+#   mcp          имя-сервера          https-адрес MCP-сервера
+#   uvtool       имя-пакета           - или git+https://... (Python-программа через uv)
+#   pip          имя-пакета           -  (Python-библиотека)
+#   ffmpeg       ffmpeg               -  (Linux/Mac: свежий ffmpeg из PyPI; Windows: winget)
+#   app          имя-папки            владелец/репозиторий   (клонируется в ~/имя-папки)
+
+# --- Маркетплейсы плагинов ---
+marketplace  thedotmack               thedotmack/claude-mem
+marketplace  hyperframes              heygen-com/hyperframes
+marketplace  impeccable               pbakaus/impeccable
+marketplace  ui-ux-pro-max-skill      nextlevelbuilder/ui-ux-pro-max-skill
+marketplace  claude-plugins-official  anthropics/claude-plugins-official
+marketplace  composio                 ComposioHQ/composio-plugin-cc
+
+# --- Плагины ---
+plugin  claude-mem@thedotmack                     -
+plugin  hyperframes@hyperframes                   -
+plugin  impeccable@impeccable                     -
+plugin  ui-ux-pro-max@ui-ux-pro-max-skill         -
+plugin  frontend-design@claude-plugins-official   -
+plugin  playwright@claude-plugins-official        -
+plugin  firecrawl@claude-plugins-official         -
+plugin  posthog@claude-plugins-official           -
+plugin  composio@composio                         -
+
+# --- MCP-серверы ---
+mcp  perplexity  https://api.perplexity.ai/mcp
+
+# --- Навыки (skills) ---
+skills       remotion              remotion-dev/skills
+skills       emil-kowalski         emilkowalski/skill
+skills       taste                 Leonxlnx/taste-skill
+skill        instagram-automation  sickn33/agentic-awesome-skills:skills/instagram-automation
+local-skill  audio-video-vision    skills/audio-video-vision
+
+# --- Программы ---
+uvtool  strix-agent    -
+uvtool  agent-reach    git+https://github.com/Panniantong/Agent-Reach
+uvtool  graphifyy      -                                           graphify install
+uvtool  specify-cli    git+https://github.com/github/spec-kit.git
+pip     faster-whisper -
+ffmpeg  ffmpeg         -
+app     freellmapi     tashfeenahmed/freellmapi                    npm install && npm run build
