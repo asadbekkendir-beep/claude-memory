@@ -57,3 +57,4 @@ app     freellmapi     tashfeenahmed/freellmapi                    npm install &
 
 # --- Программы для Windows (с окном) ---
 desktop fmx            sudo-py-dev/fmx:*-windows-x64-setup.exe
+desktop stirling-pdf   Stirling-Tools/Stirling-PDF:Stirling-PDF-windows-x86_64.msi

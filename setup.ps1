@@ -90,7 +90,8 @@ function Get-DesktopApp($name) {
   Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
                    "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
                    "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
-    Where-Object { $_.DisplayName -eq $name } | Select-Object -First 1
+    Where-Object { $_.DisplayName -and (($_.DisplayName -replace "[^A-Za-z0-9]", "") -eq ($name -replace "[^A-Za-z0-9]", "")) } |
+    Select-Object -First 1   # «Stirling PDF» = «stirling-pdf»: сравниваем без пробелов и дефисов
 }
 
 function Test-Installed($e) {
@@ -178,7 +179,8 @@ function Install-One($e) {
       $f = Join-Path $env:TEMP $a.name
       Invoke-WebRequest $a.browser_download_url -OutFile $f -UseBasicParsing
       Say "устанавливаю $($a.name)"
-      Start-Process $f -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+      if ($f -like "*.msi") { Start-Process msiexec.exe -ArgumentList "/i", "`"$f`"", "/passive", "/norestart" -Wait }
+      else { Start-Process $f -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait }
       Remove-Item -Force $f -ErrorAction SilentlyContinue
       if (-not (Test-Installed $e)) { return $false } }
     default { Warn "неизвестный тип '$($e.Type)' у '$($e.Name)'"; return $false }
@@ -210,7 +212,8 @@ function Uninstall-One($e) {
     "ffmpeg"      { winget uninstall --id Gyan.FFmpeg -e --silent | Out-Null }
     "app"         { Remove-Item -Recurse -Force (Join-Path $HOME $e.Name) }
     "desktop"     { $u = (Get-DesktopApp $e.Name).UninstallString
-                    if ($u) { Start-Process cmd -ArgumentList "/c", "$u /VERYSILENT /SUPPRESSMSGBOXES" -Wait } }
+                    $flags = $(if ($u -match "msiexec") { "/passive /norestart" } else { "/VERYSILENT /SUPPRESSMSGBOXES" })
+                    if ($u) { Start-Process cmd -ArgumentList "/c", "$u $flags" -Wait } }
   }
   return -not (Test-Installed $e)
 }
