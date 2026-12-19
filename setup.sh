@@ -14,7 +14,7 @@ MANIFEST="${MANIFEST:-$REPO_DIR/manifest.txt}"
 SKILLS_DIR="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 STATE_DIR="$HOME/.claude/claude-setup"     # какие папки навыков поставил каждый пункт
 CACHE_DIR="${TMPDIR:-/tmp}/claude-setup-src"
-OK=(); FAILED=(); SKIPPED=()
+OK=(); FAILED=(); SKIPPED=(); ELSEWHERE=()
 
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
@@ -64,6 +64,10 @@ pip_user() {
 
 install_one() {
   local type="$1" name="$2" source="$3" post="$4"
+  if [ "$type" = desktop ]; then   # программы с окном ставятся только на Windows (setup.ps1)
+    warn "$name: программа для Windows. На Mac/Linux скачайте её: https://github.com/${source%%:*}/releases/latest"
+    return 2
+  fi
   mkdir -p "$SKILLS_DIR" "$STATE_DIR"
   case "$type" in
     marketplace) claude plugin marketplace add "$source" >/dev/null 2>&1 \
@@ -113,6 +117,7 @@ install_one() {
 
 uninstall_one() {
   local type="$1" name="$2" source="$3"
+  [ "$type" = desktop ] && return 2
   is_installed "$type" "$name" || return 0   # уже не стоит — удалять нечего
   case "$type" in
     marketplace) claude plugin marketplace remove "$name" >/dev/null 2>&1 ;;
@@ -146,6 +151,7 @@ is_installed() {
     pip)         python3 -m pip show -q "$name" >/dev/null 2>&1 ;;
     ffmpeg)      have ffmpeg ;;
     app)         [ -d "$HOME/$name" ] ;;
+    *)           return 1 ;;   # desktop и прочее здесь не ставится
   esac
 }
 
@@ -159,6 +165,7 @@ summary() {
   echo
   [ ${#OK[@]} -gt 0 ]      && say "готово (${#OK[@]}): ${OK[*]}"
   [ ${#SKIPPED[@]} -gt 0 ] && warn "нет в manifest.txt: ${SKIPPED[*]}"
+  [ ${#ELSEWHERE[@]} -gt 0 ] && warn "только для Windows, здесь пропущено: ${ELSEWHERE[*]}"
   [ ${#FAILED[@]} -gt 0 ]  && warn "не получилось (${#FAILED[@]}): ${FAILED[*]}"
   echo "Перезапустите Claude Code, чтобы новые плагины и навыки появились."
 }
@@ -186,7 +193,10 @@ run_on() {   # run_on install|uninstall NAME...
   for line in "${lines[@]}"; do
     IFS=$'\t' read -r type name source post <<< "$line"
     say "$action: $name ($type)"
-    if "${action}_one" "$type" "$name" "$source" "$post"; then OK+=("$name"); else FAILED+=("$name"); warn "$name: ошибка"; fi
+    "${action}_one" "$type" "$name" "$source" "$post"; local rc=$?
+    if [ $rc -eq 0 ]; then OK+=("$name")
+    elif [ $rc -eq 2 ]; then ELSEWHERE+=("$name")
+    else FAILED+=("$name"); warn "$name: ошибка"; fi
   done
   summary
 }

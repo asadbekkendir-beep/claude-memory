@@ -85,6 +85,14 @@ function Ensure-Uv {
   return (Have "uv")
 }
 
+# Программа с окном, установленная в Windows (ищем в списке «Приложения»)
+function Get-DesktopApp($name) {
+  Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+                   "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+                   "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -eq $name } | Select-Object -First 1
+}
+
 function Test-Installed($e) {
   switch ($e.Type) {
     "marketplace" { return [bool]((claude plugin marketplace list 2>$null) -match "> $([regex]::Escape($e.Name))$") }
@@ -97,6 +105,7 @@ function Test-Installed($e) {
     "pip"         { $py = Py; if (-not $py) { return $false }; & $py -m pip show -q $e.Name 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
     "ffmpeg"      { return (Have "ffmpeg") }
     "app"         { return (Test-Path (Join-Path $HOME $e.Name)) }
+    "desktop"     { return [bool](Get-DesktopApp $e.Name) }
   }
   return $false
 }
@@ -158,6 +167,20 @@ function Install-One($e) {
         git clone -q --depth 1 "https://github.com/$($e.Source).git" $dir 2>$null | Out-Null
         if ($LASTEXITCODE -ne 0) { return $false }
       } }
+    "desktop" {
+      if (Test-Installed $e) { return $true }   # уже стоит (обновляется самой программой)
+      $repo, $pat = $e.Source -split ":", 2
+      try {
+        $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "claude-setup" }
+      } catch { Warn "не удалось открыть релизы $repo"; return $false }
+      $a = $rel.assets | Where-Object { $_.name -like $pat } | Select-Object -First 1
+      if (-not $a) { Warn "в релизе $repo нет файла $pat"; return $false }
+      $f = Join-Path $env:TEMP $a.name
+      Invoke-WebRequest $a.browser_download_url -OutFile $f -UseBasicParsing
+      Say "устанавливаю $($a.name)"
+      Start-Process $f -ArgumentList "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+      Remove-Item -Force $f -ErrorAction SilentlyContinue
+      if (-not (Test-Installed $e)) { return $false } }
     default { Warn "неизвестный тип '$($e.Type)' у '$($e.Name)'"; return $false }
   }
   if ($post) {
@@ -186,6 +209,8 @@ function Uninstall-One($e) {
     "pip"         { $py = Py; & $py -m pip uninstall -y -q $e.Name 2>&1 | Out-Null }
     "ffmpeg"      { winget uninstall --id Gyan.FFmpeg -e --silent | Out-Null }
     "app"         { Remove-Item -Recurse -Force (Join-Path $HOME $e.Name) }
+    "desktop"     { $u = (Get-DesktopApp $e.Name).UninstallString
+                    if ($u) { Start-Process cmd -ArgumentList "/c", "$u /VERYSILENT /SUPPRESSMSGBOXES" -Wait } }
   }
   return -not (Test-Installed $e)
 }

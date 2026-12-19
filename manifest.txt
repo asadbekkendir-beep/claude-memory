@@ -13,6 +13,7 @@
 #   pip          имя-пакета           -  (Python-библиотека)
 #   ffmpeg       ffmpeg               -  (Linux/Mac: свежий ffmpeg из PyPI; Windows: winget)
 #   app          имя-папки            владелец/репозиторий   (клонируется в ~/имя-папки)
+#   desktop      имя-программы        владелец/репозиторий:шаблон-файла   (только Windows: установщик из последнего релиза)
 
 # --- Маркетплейсы плагинов ---
 marketplace  thedotmack               thedotmack/claude-mem
@@ -21,6 +22,7 @@ marketplace  impeccable               pbakaus/impeccable
 marketplace  ui-ux-pro-max-skill      nextlevelbuilder/ui-ux-pro-max-skill
 marketplace  claude-plugins-official  anthropics/claude-plugins-official
 marketplace  composio                 ComposioHQ/composio-plugin-cc
+marketplace  anti-slop                miqdadbadjuber/anti-slop
 
 # --- Плагины ---
 plugin  claude-mem@thedotmack                     -
@@ -32,6 +34,7 @@ plugin  playwright@claude-plugins-official        -
 plugin  firecrawl@claude-plugins-official         -
 plugin  posthog@claude-plugins-official           -
 plugin  composio@composio                         -
+plugin  antislop@anti-slop                        -
 
 # --- MCP-серверы ---
 mcp  perplexity  https://api.perplexity.ai/mcp
@@ -51,3 +54,6 @@ uvtool  specify-cli    git+https://github.com/github/spec-kit.git
 pip     faster-whisper -
 ffmpeg  ffmpeg         -
 app     freellmapi     tashfeenahmed/freellmapi                    npm install && npm run build
+
+# --- Программы для Windows (с окном) ---
+desktop fmx            sudo-py-dev/fmx:*-windows-x64-setup.exe

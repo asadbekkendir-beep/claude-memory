@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\claude-memory\setup.ps1 install
    сессиях и на других компьютерах будет то же самое.
 
 Типы строк описаны в начале `manifest.txt`:
-`marketplace`, `plugin`, `mcp`, `skills`, `skill`, `local-skill`, `uvtool`, `pip`, `ffmpeg`, `app`.
+`marketplace`, `plugin`, `mcp`, `skills`, `skill`, `local-skill`, `uvtool`, `pip`, `ffmpeg`, `app`, `desktop` (программа с окном из релизов GitHub, ставится только на Windows).
 
 ## Свой навык
 
